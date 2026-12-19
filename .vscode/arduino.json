@@ -1,0 +1,5 @@
+{
+    "board": "arduino:avr:uno",
+    "port": "/dev/tty.usbmodem2017_2_251",
+    "sketch": "arduino/gate_control.ino"
+}

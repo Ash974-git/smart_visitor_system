@@ -1,0 +1,285 @@
+
+:root {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #172033;
+    background: #f1f5f9;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+}
+
+/* Main page */
+.page {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 35px 20px;
+}
+
+.panel {
+    width: min(100%, 650px);
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 18px;
+    padding: 35px;
+    box-shadow: 0 12px 40px rgba(25, 40, 70, 0.07);
+}
+
+/* Headings */
+.eyebrow {
+    color: #2563eb;
+    font-size: 0.75rem;
+    font-weight: 750;
+    letter-spacing: 0.14em;
+    margin-bottom: 10px;
+}
+
+h1 {
+    margin: 8px 0;
+    font-size: clamp(1.8rem, 5vw, 2.3rem);
+    color: #14213d;
+}
+
+h2 {
+    color: #1e293b;
+    font-size: 1.25rem;
+    margin-top: 28px;
+}
+
+.intro {
+    color: #64748b;
+    line-height: 1.6;
+    margin-bottom: 28px;
+}
+
+/* Forms */
+form {
+    display: grid;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+label {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    font-weight: 650;
+    color: #334155;
+}
+
+input {
+    width: 100%;
+    padding: 13px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    font: inherit;
+    color: #172033;
+    background: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Buttons */
+button {
+    margin-top: 14px;
+    padding: 13px 18px;
+    border: none;
+    border-radius: 9px;
+    background: #1e3a5f;
+    color: white;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+button:hover {
+    background: #2563eb;
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Resident welcome section */
+#resident-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    margin: 20px 0;
+    padding: 16px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+}
+
+#welcome-message {
+    margin: 0;
+    font-size: 1.05rem;
+    color: #1e3a5f;
+}
+
+#logout-button {
+    margin: 0;
+    padding: 9px 16px;
+    background: #475569;
+}
+
+#logout-button:hover {
+    background: #334155;
+}
+
+/* Messages */
+.message {
+    color: #475569;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    margin-top: 15px;
+}
+
+/* Visitor history */
+#visitor-history {
+    margin-top: 35px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+}
+
+#visitor-history h2 {
+    margin-top: 0;
+    margin-bottom: 18px;
+}
+
+#visitor-list {
+    display: grid;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+/* Individual visitor cards */
+.visitor-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.035);
+    transition: box-shadow 0.2s;
+}
+
+.visitor-card:hover {
+    box-shadow: 0 5px 16px rgba(25, 40, 70, 0.08);
+}
+
+.visitor-card h3 {
+    margin: 0 0 12px;
+    color: #1e3a5f;
+    font-size: 1.1rem;
+}
+
+.visitor-card p {
+    margin: 8px 0;
+    color: #64748b;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+/* Revoke button */
+.visitor-card button {
+    margin-top: 14px;
+    padding: 9px 16px;
+    border-radius: 7px;
+    background: #dc2626;
+    font-size: 0.85rem;
+}
+
+.visitor-card button:hover {
+    background: #b91c1c;
+}
+
+/* QR code */
+#generated-qr {
+    display: block;
+    max-width: 220px;
+    width: 100%;
+    height: auto;
+    padding: 12px;
+    margin: 18px auto;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+/* Hidden elements */
+[hidden] {
+    display: none !important;
+}
+
+/* Small screens */
+@media (max-width: 600px) {
+    .page {
+        padding: 15px;
+        align-items: start;
+    }
+
+    .panel {
+        padding: 22px;
+        border-radius: 14px;
+    }
+
+    #resident-header {
+        align-items: stretch;
+    }
+
+    #logout-button {
+        width: 100%;
+    }
+}
+/* Visitor pass status badges */
+.status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.status-badge.active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-badge.revoked {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.status-badge.used {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+.status-badge.expired {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-badge.upcoming {
+    background: #dbeafe;
+    color: #1e40af;
+}

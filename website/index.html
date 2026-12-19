@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Visitor Access</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page">
+    <section class="panel">
+      <p class="eyebrow">RESIDENT PORTAL</p>
+      <h1>Smart Visitor Access</h1>
+      <p class="intro">Register a guest and create a time-limited visitor pass.</p>
+      <form id="login-form">
+        <h2>Resident Login</h2>
+      
+        <label for="email">Email address</label>
+        <input
+          id="email"
+          type="email"
+          placeholder="Enter your email"
+          required
+        >
+      
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          placeholder="Enter your password"
+          required
+        >
+      
+        <button type="submit">Sign in</button>
+      </form>
+      
+      <p id="login-message" class="message" aria-live="polite"></p>
+      <div id="resident-header" hidden>
+        <h2 id="welcome-message"></h2>
+        <button id="logout-button" type="button">Logout</button>
+      </div>
+      
+      
+<form id="visitor-form" hidden>
+  <label for="visitor-name">Visitor name</label>
+  <input id="visitor-name" name="visitor-name" placeholder="e.g. Ali Khan" required>
+
+  <label for="visit-date">Visit date</label>
+  <input id="visit-date" name="visit-date" type="date" required>
+
+  <label for="valid-from">Valid from</label>
+  <input id="valid-from" name="valid-from" type="datetime-local" required>
+
+  <label for="valid-until">Valid until</label>
+  <input id="valid-until" name="valid-until" type="datetime-local" required>
+
+  <button type="submit">Create visitor pass</button>
+</form>
+
+      <p id="message" class="message" aria-live="polite" hidden></p>
+      <section id="visitor-history" hidden>
+        <h2>My Visitor Passes</h2>
+        <div id="visitor-list">
+          <p>Loading visitor passes...</p>
+        </div>
+      </section>
+    </section>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body>
+</html>

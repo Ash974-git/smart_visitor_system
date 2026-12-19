@@ -1,0 +1,132 @@
+
+import cv2
+import requests
+import serial
+import time
+
+# Arduino connection
+ARDUINO_PORT = "/dev/cu.usbmodem2017_2_251"
+
+try:
+    arduino = serial.Serial(ARDUINO_PORT, 9600, timeout=1)
+    time.sleep(2)
+
+    arduino.reset_input_buffer()
+    arduino.write(b"DENY\n")
+    arduino.flush()
+
+    print("Connected to Arduino!")
+
+except serial.SerialException as e:
+    print("Could not connect to Arduino:", e)
+    exit()
+
+# Open the webcam
+camera = cv2.VideoCapture(0)
+detector = cv2.QRCodeDetector()
+
+if not camera.isOpened():
+    print("Error: Could not access the webcam.")
+    arduino.close()
+    exit()
+
+print("Entrance scanner is running!")
+print("Show a QR code to the camera.")
+print("Press Q to close.")
+
+last_detected = None
+
+try:
+    while True:
+        success, frame = camera.read()
+
+        if not success:
+            print("Error: Could not read from webcam.")
+            break
+
+        try:
+            data, points, _ = detector.detectAndDecode(frame)
+        except cv2.error:
+            data, points = "", None
+
+        if points is not None:
+            points = points.astype(int).reshape(-1, 2)
+
+            cv2.polylines(
+                frame, [points], True, (0, 255, 0), 3
+            )
+
+            if data and data != last_detected:
+                print("\nQR code detected!")
+                last_detected = data
+
+                try:
+                    response = requests.post(
+                        "http://127.0.0.1:5000/scanner/verify",
+                        json={"token": data},
+                        timeout=10
+                    )
+
+                    result = response.json()
+
+                    if result.get("decision") == "ALLOW":
+                        print("ACCESS ALLOWED")
+                        print("Visitor:", result.get("visitor_name"))
+
+                        arduino.write(b"ALLOW\n")
+                        arduino.flush()
+
+                        print("ALLOW command sent to Arduino!")
+
+                        time.sleep(0.5)
+
+                        while arduino.in_waiting:
+                            message = arduino.readline().decode(
+                                errors="replace"
+                            ).strip()
+                            print("Arduino:", message)
+
+                    else:
+                        print("ACCESS DENIED")
+                        print("Reason:", result.get("reason"))
+
+                        arduino.write(b"DENY\n")
+                        arduino.flush()
+
+                        print("DENY command sent to Arduino.")
+
+                except requests.RequestException:
+                    print("Backend connection failed.")
+                    print("Gate remains closed.")
+
+                    try:
+                        arduino.write(b"DENY\n")
+                        arduino.flush()
+                    except serial.SerialException:
+                        print("Could not communicate with Arduino.")
+
+                except serial.SerialException as e:
+                    print("Arduino communication failed:", e)
+                    print("Gate movement could not be confirmed.")
+
+        else:
+            last_detected = None
+
+        cv2.imshow("Entrance QR Scanner", frame)
+
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+
+finally:
+    camera.release()
+    cv2.destroyAllWindows()
+
+    try:
+        if arduino.is_open:
+            arduino.write(b"DENY\n")
+            arduino.flush()
+            arduino.close()
+    except serial.SerialException:
+        print("Arduino connection was lost during shutdown.")
+
+    print("Scanner and Arduino connection closed.")
