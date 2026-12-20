@@ -2,7 +2,7 @@
 const SUPABASE_URL = "https://tlbjcqacssgpxrofzjbe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kxTvYcj48wy9baIvL3Nnow_SUsUEPvc";
 
-const API_BASE_URL = "https://organizational-syndicate-granted-aquarium.trycloudflare.com";
+const API_BASE_URL = "https://ayeshas-macbook-pro.tail557505.ts.net";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
