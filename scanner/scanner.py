@@ -11,6 +11,7 @@ try:
     arduino = serial.Serial(ARDUINO_PORT, 9600, timeout=1)
     time.sleep(2)
 
+    # Clear old messages from Arduino
     arduino.reset_input_buffer()
 
     print("Connected to Arduino!")
@@ -65,6 +66,7 @@ try:
                         timeout=10
                     )
 
+                    response.raise_for_status()
                     result = response.json()
 
                     if result.get("decision") == "ALLOW":
@@ -76,16 +78,24 @@ try:
 
                         print("ALLOW command sent to Arduino!")
 
-                        while True:
+                        # Wait for Arduino to finish gate operation
+                        start_time = time.time()
+
+                        while time.time() - start_time < 12:
                             message = arduino.readline().decode(
                                 errors="replace"
                             ).strip()
-                    
-                        if message:
-                            print("Arduino:", message)
-                    
-                            if message == "Gate closed":
-                                break
+
+                            if message:
+                                print("Arduino:", message)
+
+                                if message == "Gate closed":
+                                    break
+
+                        else:
+                            print(
+                                "Warning: Arduino did not confirm gate closure."
+                            )
 
                     else:
                         print("ACCESS DENIED")
@@ -96,9 +106,18 @@ try:
 
                         print("DENY command sent to Arduino.")
 
-                except requests.RequestException:
-                    print("Backend connection failed.")
+                except requests.RequestException as e:
+                    print("Backend connection failed:", e)
                     print("Gate remains closed.")
+
+                    try:
+                        arduino.write(b"DENY\n")
+                        arduino.flush()
+                    except serial.SerialException:
+                        print("Could not communicate with Arduino.")
+
+                except (ValueError, KeyError) as e:
+                    print("Invalid backend response:", e)
 
                     try:
                         arduino.write(b"DENY\n")
