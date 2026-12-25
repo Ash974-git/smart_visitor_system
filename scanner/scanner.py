@@ -62,7 +62,7 @@ try:
 
                 try:
                     response = requests.post(
-                        "http://127.0.0.1:5000/scanner/verify",
+                        "https://smart-visitor-system-eta.vercel.app/scanner/verify",
                         json={"token": data},
                         timeout=10
                     )
