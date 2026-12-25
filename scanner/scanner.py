@@ -73,6 +73,8 @@ try:
                         print("ACCESS ALLOWED")
                         print("Visitor:", result.get("visitor_name"))
 
+                        arduino.reset_input_buffer()
+
                         arduino.write(b"ALLOW\n")
                         arduino.flush()
 
@@ -100,7 +102,8 @@ try:
                     else:
                         print("ACCESS DENIED")
                         print("Reason:", result.get("reason"))
-
+                        
+                        arduino.reset_input_buffer()
                         arduino.write(b"DENY\n")
                         arduino.flush()
 
