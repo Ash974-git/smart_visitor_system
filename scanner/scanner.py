@@ -12,8 +12,6 @@ try:
     time.sleep(2)
 
     arduino.reset_input_buffer()
-    arduino.write(b"DENY\n")
-    arduino.flush()
 
     print("Connected to Arduino!")
 
