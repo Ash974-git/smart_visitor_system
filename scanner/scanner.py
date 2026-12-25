@@ -146,8 +146,6 @@ finally:
 
     try:
         if arduino.is_open:
-            arduino.write(b"DENY\n")
-            arduino.flush()
             arduino.close()
     except serial.SerialException:
         print("Arduino connection was lost during shutdown.")
