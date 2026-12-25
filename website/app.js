@@ -2,7 +2,7 @@
 const SUPABASE_URL = "https://tlbjcqacssgpxrofzjbe.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kxTvYcj48wy9baIvL3Nnow_SUsUEPvc";
 
-const API_BASE_URL = const API_BASE_URL = "https://smart-visitor-system-eta.vercel.app";
+const API_BASE_URL = "https://smart-visitor-system-eta.vercel.app";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
