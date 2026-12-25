@@ -76,13 +76,16 @@ try:
 
                         print("ALLOW command sent to Arduino!")
 
-                        time.sleep(0.5)
-
-                        while arduino.in_waiting:
+                        while True:
                             message = arduino.readline().decode(
                                 errors="replace"
                             ).strip()
+                    
+                        if message:
                             print("Arduino:", message)
+                    
+                            if message == "Gate closed":
+                                break
 
                     else:
                         print("ACCESS DENIED")
