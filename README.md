@@ -10,11 +10,11 @@ Residents can register visitors in advance and generate QR passes with specific 
 
 ### How It Works
 
-1. A resident logs into the deployed website.
+1. A resident logs into the website.
 2. The resident registers a visitor and generates a time-limited QR pass.
 3. The visitor presents the QR code at the entrance.
 4. A webcam connected to the security laptop scans the QR code.
-5. The locally running Python scanner sends the QR token to the Flask backend hosted on Vercel.
+5. The local Python scanner sends the QR token to the Flask backend hosted on Vercel.
 6. The Flask backend verifies the pass against the Supabase database.
 7. If the pass is valid, the scanner sends an `ALLOW` command to the Arduino.
 8. The Arduino operates the servo motor to open the model gate.
@@ -41,24 +41,67 @@ Residents can register visitors in advance and generate QR passes with specific 
 
 **Resident Portal (Vercel) → Flask Backend (Vercel) → Supabase Database**
 
+The resident website communicates with the Flask backend to create, retrieve, and revoke visitor passes. Supabase handles resident authentication and stores visitor pass records.
+
 ### Entrance Verification and Gate Control
 
 **Entrance Webcam → Local Python QR Scanner → Flask Backend (Vercel) → Supabase Database**
 
 **Python QR Scanner → Serial Communication → Arduino Uno → Servo Motor**
 
-The website and Flask backend are deployed on Vercel, while the QR scanner runs locally on the security laptop. The backend handles visitor pass verification before the scanner communicates the access decision to the Arduino.
+The local scanner sends scanned QR tokens to the cloud-hosted backend. The backend verifies the pass and returns an access decision. The scanner then communicates the decision to the Arduino through serial communication.
 
 ## Deployment
 
-The resident website and Flask backend are deployed on Vercel.
+The resident website and Flask backend are deployed on Vercel. Supabase provides cloud-based authentication and database services.
 
 - **Resident Website:** https://smart-visitor-system-website.vercel.app
 - **Flask Backend API:** https://smart-visitor-system-eta.vercel.app
+- **Backend Health Check:** https://smart-visitor-system-eta.vercel.app/health
 
-Supabase provides cloud-based authentication and database services.
+The entrance QR scanner runs locally on the security laptop because it requires access to the laptop's webcam and the Arduino's USB serial connection.
 
-The entrance scanner runs locally on the security laptop because it requires access to the laptop's webcam and the Arduino's USB serial connection.
+## Backend API
+
+The project uses a Python Flask REST API deployed on Vercel. It acts as the communication layer between the resident website, Supabase database, and local entrance QR scanner.
+
+The API handles resident profile retrieval, visitor pass creation, pass history, pass revocation, and QR pass verification.
+
+### Main API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/health` | Checks backend availability and Supabase configuration. |
+| GET | `/resident/profile` | Retrieves the authenticated resident's profile. |
+| GET | `/resident/visitor_passes` | Retrieves visitor passes belonging to the authenticated resident. |
+| POST | `/resident/visitor_passes` | Creates a visitor pass and generates its QR code. |
+| DELETE | `/resident/visitor_passes/{pass_id}` | Revokes an active visitor pass belonging to the resident. |
+| POST | `/scanner/verify` | Verifies a scanned QR token and returns an access decision. |
+
+### API Authentication
+
+- Resident endpoints require a valid Supabase authentication access token.
+- The scanner verification endpoint requires a separate scanner authentication secret.
+- The backend uses the Supabase service role key for server-side database operations.
+
+The scanner communicates with the backend through HTTP requests, while the backend communicates with Supabase to verify visitor passes.
+
+## QR Code Generation and Verification
+
+When a resident registers a visitor, the Flask backend generates a unique random token using Python's `secrets` module.
+
+The token is hashed using SHA-256, and the hash is stored in the Supabase database. The original token is used to generate the QR code through the Python `qrcode` library.
+
+When the visitor presents the QR code:
+
+1. The local scanner detects and decodes the QR code using OpenCV.
+2. The scanner sends the token to the Flask verification endpoint.
+3. The backend hashes the received token and requests verification through the Supabase database function.
+4. The database checks the pass status, validity period, and previous usage.
+5. The backend returns an approval or rejection decision.
+6. The scanner sends the corresponding command to the Arduino.
+
+Approved passes are marked as used during verification to prevent reuse.
 
 ## Security Features
 
@@ -78,18 +121,25 @@ The Supabase service role key and scanner API secret are stored as environment v
 
 ```text
 smart_visitor_system/
+├── .vscode/
+│   └── arduino.json
 ├── arduino/
+│   └── gate_control.ino
 ├── backend/
+│   ├── README.md
 │   ├── app.py
-│   └── README.md
+│   └── requirements.txt
 ├── scanner/
-│   └── scanner.py
+│   ├── README.md
+│   ├── arduino_test.py
+│   ├── scanner.py
+│   └── scanner_backup.py
 ├── supabase/
 │   └── schema.sql
 ├── website/
+│   ├── app.js
 │   ├── index.html
-│   ├── styles.css
-│   └── app.js
+│   └── styles.css
 ├── .env.example
 ├── .gitignore
 ├── README.md
@@ -98,7 +148,7 @@ smart_visitor_system/
 
 ## Setup and Execution
 
-The website and backend are already deployed. The following instructions explain how to configure and run the local entrance scanner and hardware.
+The resident website and Flask backend are already deployed. The following instructions explain how to configure and run the local entrance scanner and hardware.
 
 ### 1. Configure Supabase
 
@@ -106,23 +156,28 @@ The website and backend are already deployed. The following instructions explain
 2. Open the SQL Editor.
 3. Execute the SQL commands in `supabase/schema.sql`.
 4. Obtain the Supabase Project URL and service role key.
-5. Configure the required environment variables in the Vercel backend project.
+5. Configure the required Supabase environment variables in the Vercel backend project.
 
 **Never upload `.env` or expose your service role key.**
 
-### 2. Configure the Local Environment
-
-Clone the repository:
+### 2. Clone the Repository
 
 ```bash
 git clone https://github.com/Ash974-git/smart_visitor_system.git
 cd smart_visitor_system
 ```
 
-Create and activate a Python virtual environment:
+### 3. Set Up the Python Environment
+
+Create a virtual environment:
 
 ```bash
 python3 -m venv backend/venv
+```
+
+Activate it:
+
+```bash
 source backend/venv/bin/activate
 ```
 
@@ -132,22 +187,24 @@ Install the required dependencies:
 pip install -r requirements.txt
 ```
 
-### 3. Configure Scanner Environment Variables
+### 4. Configure Scanner Environment Variables
 
 Create a `.env` file in the project root using `.env.example` as a reference.
 
 Configure the scanner API secret so it matches the secret configured in the deployed backend.
 
-The scanner also needs the correct Arduino serial port configured in `scanner/scanner.py`.
+The Arduino serial port must also be correctly configured in `scanner/scanner.py`.
 
-### 4. Connect the Hardware
+**Do not commit the `.env` file to GitHub.**
+
+### 5. Connect the Hardware
 
 1. Connect the Arduino Uno to the laptop using a USB cable.
 2. Connect the SG90 servo motor to the Arduino.
 3. Confirm that the serial port in the scanner configuration is correct.
-4. Ensure the Arduino sketch is uploaded and the servo is connected properly.
+4. Ensure the Arduino sketch has been uploaded and the servo is connected properly.
 
-### 5. Start the Entrance Scanner
+### 6. Start the Entrance Scanner
 
 From the project root, activate the virtual environment if it is not already active:
 
@@ -174,7 +231,9 @@ The scanner uses the laptop's webcam to detect QR codes and communicates with th
 - USB cable
 - Laptop webcam
 
-The servo motor represents a miniature entrance barrier for demonstration purposes. Upon receiving an approved access command, the gate opens from 0° to 90°, remains open for five seconds, and then returns to its closed position.
+The servo motor represents a miniature entrance barrier for demonstration purposes.
+
+Upon receiving an approved access command, the gate opens from 0° to 90°, remains open for five seconds, and then returns to its closed position at 0°.
 
 ## Prototype Limitations
 
@@ -184,4 +243,12 @@ The system is designed for a single model entrance and demonstrates the integrat
 
 Although the website and backend are cloud-hosted, the entrance scanner and Arduino require a locally connected laptop. Internet connectivity is required for the scanner to communicate with the deployed backend.
 
-A production implementation would require additional security measures, hardware reliability testing, monitoring, and operational safeguards before deployment in an actual residential community.
+The prototype is not intended for direct installation in a real residential security environment. A production implementation would require additional security measures, hardware reliability testing, monitoring, and operational safeguards.
+
+## Future Improvements
+
+- Develop a separate resident entry authentication system.
+- Extend the system to support multiple entrances.
+- Integrate dedicated access-control hardware.
+- Improve monitoring and error-handling mechanisms.
+- Conduct additional security and reliability testing.
