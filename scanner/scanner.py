@@ -3,6 +3,19 @@ import cv2
 import requests
 import serial
 import time
+import os
+
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Load the root .env file
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+SCANNER_API_SECRET = os.getenv("SCANNER_API_SECRET")
+
+if not SCANNER_API_SECRET:
+    print("ERROR: SCANNER_API_SECRET is missing from .env")
+    exit()
 
 # Arduino connection
 ARDUINO_PORT = "/dev/cu.usbmodem2017_2_251"
@@ -63,6 +76,9 @@ try:
                     response = requests.post(
                         "https://smart-visitor-system-eta.vercel.app/scanner/verify",
                         json={"token": data},
+                        headers={
+                            "X-Scanner-Secret": SCANNER_API_SECRET
+                        },
                         timeout=10
                     )
 
@@ -110,7 +126,11 @@ try:
                         print("DENY command sent to Arduino.")
 
                 except requests.RequestException as e:
-                    print("Backend connection failed:", e)
+<<<<<<< Updated upstream
+                    print("Backend connection or verification failed:", e)
+                    print("Gate remains closed.")
+
+>>>>>>> Stashed changes
                     print("Gate remains closed.")
 
                     try:

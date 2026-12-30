@@ -14,14 +14,24 @@ from flask_cors import CORS
 from dotenv import load_dotenv
 from supabase import create_client
 import qrcode
+import hmac
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, resources={
+    r"/*": {
+        "origins": [
+            "https://smart-visitor-system.netlify.app",
+            "http://127.0.0.1:5500",
+            "http://localhost:5500"
+        ]
+    }
+})
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY")
+SCANNER_API_SECRET = os.getenv("SCANNER_API_SECRET")
 
 supabase = None
 
@@ -242,6 +252,14 @@ def revoke_visitor_pass(pass_id):
 @app.post("/scanner/verify")
 def verify_visitor_pass():
 
+    if not SCANNER_API_SECRET:
+        return jsonify({"error": "Scanner authentication is not configured"}), 503
+
+    scanner_secret = request.headers.get("X-Scanner-Secret", "")
+
+    if not hmac.compare_digest(scanner_secret, SCANNER_API_SECRET):
+        return jsonify({"error": "Unauthorized scanner"}), 401
+
     if supabase is None:
         return jsonify({"error": "Supabase is not configured"}), 500
 
@@ -253,6 +271,42 @@ def verify_visitor_pass():
             "decision": "DENY",
             "reason": "missing_token"
         }), 400
+
+    token_hash = hashlib.sha256(qr_token.encode()).hexdigest()
+
+    try:
+        result = supabase.rpc(
+            "consume_visitor_pass",
+            {"p_token_hash": token_hash}
+        ).execute()
+
+        if not result.data:
+            return jsonify({
+                "decision": "DENY",
+                "reason": "invalid"
+            }), 200
+
+        pass_result = result.data[0]
+        outcome = pass_result["outcome"]
+
+        if outcome == "approved":
+            return jsonify({
+                "decision": "ALLOW",
+                "visitor_name": pass_result["visitor_name"],
+                "resident_id": pass_result["resident_id"]
+            }), 200
+
+        return jsonify({
+            "decision": "DENY",
+            "reason": outcome
+        }), 200
+
+    except Exception:
+        app.logger.exception("QR verification failed")
+        return jsonify({
+            "decision": "DENY",
+            "reason": "verification_error"
+        }), 500
 
     # Hash the scanned QR token
     token_hash = hashlib.sha256(qr_token.encode()).hexdigest()
@@ -294,4 +348,4 @@ def verify_visitor_pass():
 if __name__ == "__main__":
     host = os.getenv("FLASK_HOST", "127.0.0.1")
     port = int(os.getenv("FLASK_PORT", "5000"))
-    app.run(host=host, port=port, debug=True)
+    app.run(host=host, port=port, debug=False)
