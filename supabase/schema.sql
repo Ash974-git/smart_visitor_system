@@ -1,4 +1,4 @@
--- Smart Visitor Access System
+--Smart Visitor Access System
 -- Run this whole file in Supabase Dashboard -> SQL Editor.
 -- One database, two application tables. Supabase Auth stores login credentials.
 
@@ -131,7 +131,3 @@ $$;
 revoke all on function public.consume_visitor_pass(text) from public, anon, authenticated;
 grant execute on function public.consume_visitor_pass(text) to service_role;
 
--- Important:
--- The Flask backend uses the Supabase service-role key. It must verify the
--- resident's Supabase access token before creating/revoking passes.
--- Never expose that service-role key in website files.
