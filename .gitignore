@@ -1,14 +1,22 @@
+# Environment variables and secrets
 .env
 **/.env
+.env.*
+!.env.example
 
+# Python virtual environments
 .venv/
 **/.venv/
 venv/
 **/venv/
 
+# Python cache
 __pycache__/
 **/__pycache__/
 *.pyc
 
+# Operating system
 .DS_Store
+
+# Local databases
 *.db
